@@ -1,0 +1,48 @@
+<?php
+
+return [
+    'required' => 'Plotëso fushën :attribute.',
+    'required_if' => 'Plotëso fushën :attribute.',
+    'string' => 'Fusha :attribute duhet të jetë tekst.',
+    'integer' => 'Fusha :attribute duhet të jetë numër i plotë.',
+    'numeric' => 'Fusha :attribute duhet të jetë numër.',
+    'decimal' => 'Fusha :attribute lejon më së shumti dy shifra pas presjes.',
+    'boolean' => 'Fusha :attribute duhet të jetë po ose jo.',
+    'array' => 'Fusha :attribute duhet të jetë listë.',
+    'date' => 'Fusha :attribute duhet të jetë datë.',
+    'email' => 'Shkruaj një email të vlefshëm.',
+    'exists' => 'Vlera e zgjedhur te :attribute nuk ekziston.',
+    'in' => 'Vlera e zgjedhur te :attribute nuk lejohet.',
+    'enum' => 'Vlera e zgjedhur te :attribute nuk lejohet.',
+    'unique' => 'Ky :attribute është në përdorim.',
+    'distinct' => 'Fusha :attribute përsëritet.',
+    'confirmed' => 'Fjalëkalimet nuk përputhen.',
+    'current_password' => 'Fjalëkalimi aktual nuk është i saktë.',
+    'before_or_equal' => 'Data nuk mund të jetë në të ardhmen.',
+    'after_or_equal' => 'Data e fundit duhet të jetë pas datës së parë.',
+    'min' => [
+        'string' => 'Fusha :attribute duhet të ketë së paku :min shkronja.',
+        'numeric' => 'Fusha :attribute duhet të jetë së paku :min.',
+        'array' => 'Zgjidh së paku :min te :attribute.',
+    ],
+    'max' => [
+        'string' => 'Fusha :attribute lejon më së shumti :max shkronja.',
+        'numeric' => 'Fusha :attribute nuk mund të kalojë :max.',
+    ],
+    'custom' => [
+        'recipient_phone' => ['regex' => 'Shkruaj telefonin me së paku 8 shifra, p.sh. 044 123 456.'],
+        'code' => ['exists' => 'Nuk ekziston asnjë porosi me këtë kod.'],
+    ],
+    'attributes' => [
+        'name' => 'emri', 'email' => 'email', 'password' => 'fjalëkalimi', 'current_password' => 'fjalëkalimi aktual',
+        'phone' => 'telefoni', 'role' => 'roli', 'client_id' => 'klienti', 'recipient_name' => 'emri i marrësit',
+        'recipient_phone' => 'telefoni i marrësit', 'recipient_city' => 'qyteti', 'recipient_address' => 'adresa',
+        'description' => 'përshkrimi', 'note' => 'shënimi', 'package_size_id' => 'madhësia', 'zone_id' => 'zona',
+        'cod_amount' => 'shuma për arkëtim', 'reason' => 'arsyeja', 'courier_id' => 'postieri', 'order_ids' => 'pakot',
+        'decision' => 'vendimi', 'status' => 'gjendja', 'payment_method' => 'mënyra e pagesës', 'staff_note' => 'arsyeja',
+        'category' => 'kategoria', 'amount' => 'shuma', 'date' => 'data', 'type' => 'lloji', 'business_name' => 'emri i biznesit',
+        'city' => 'qyteti', 'address' => 'adresa', 'price_template_id' => 'shablloni i kostove', 'subject' => 'tema',
+        'body' => 'mesazhi', 'order_code' => 'kodi i porosisë', 'code' => 'kodi', 'from' => 'nga data', 'to' => 'deri më',
+        'items.*.delivery_price' => 'çmimi i transportit', 'items.*.return_price' => 'çmimi i kthimit',
+    ],
+];
