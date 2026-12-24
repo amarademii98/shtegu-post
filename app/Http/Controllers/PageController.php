@@ -14,7 +14,7 @@ class PageController extends Controller
         $order = Order::visibleTo($request->user())->with('client.user', 'packageSize', 'zone')->findOrFail($id);
 
         return view('pages.porosia', [
-            'title' => "Porosia {$order->code}", 'order' => $order, 'barcode' => $barcode->svg($order->code),
+            'title' => "Porosia {$order->code}", 'order' => $order, 'barcode' => $barcode,
         ]);
     }
 
@@ -23,6 +23,16 @@ class PageController extends Controller
     {
         $order = Order::visibleTo($request->user())->with('client.user', 'packageSize', 'zone')->findOrFail($id);
 
-        return view('label', ['order' => $order, 'barcode' => $barcode->svg($order->code)]);
+        return view('label', ['orders' => collect([$order]), 'barcode' => $barcode]);
+    }
+
+    /** Shumë etiketa në një printim: /etiketat?ids=1,2,3 */
+    public function labels(Request $request, BarcodeService $barcode): View
+    {
+        $ids = collect(explode(',', (string) $request->query('ids')))->map(fn ($id) => (int) $id)->filter()->unique()->take(200);
+        $orders = Order::visibleTo($request->user())->with('client.user', 'packageSize', 'zone')->whereIn('id', $ids)->orderBy('id')->get();
+        abort_if($orders->isEmpty(), 404, 'Zgjidh së paku një porosi për printim.');
+
+        return view('label', ['orders' => $orders, 'barcode' => $barcode]);
     }
 }

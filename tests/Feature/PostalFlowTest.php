@@ -347,4 +347,80 @@ class PostalFlowTest extends TestCase
         $this->get('/porosite')->assertForbidden();
         $this->get('/refuzimet')->assertOk();
     }
+
+    public function test_orders_can_be_filtered_by_settlement_state(): void
+    {
+        $this->deliver($this->orderWithCourier());
+        $this->orderWithCourier(); // ende rrugës, nuk hyn te asnjë filtër
+        $count = fn (string $state) => $this->actingAs($this->client->user)->getJson("/api/orders?settlement={$state}")->assertOk()->json('total');
+        $this->assertSame([1, 0, 0], [$count('unsettled'), $count('pending'), $count('settled')]);
+
+        $this->handOverCash();
+        $id = $this->actingAs($this->client->user)->postJson('/api/settlements')->json('id');
+        $this->assertSame([0, 1, 0], [$count('unsettled'), $count('pending'), $count('settled')]);
+
+        $this->actingAs($this->staff(Role::Financier))->putJson("/api/settlements/{$id}", ['status' => 'paid', 'payment_method' => 'cash'])->assertOk();
+        $this->assertSame([0, 0, 1], [$count('unsettled'), $count('pending'), $count('settled')]);
+    }
+
+    public function test_only_support_manager_and_admin_change_the_price(): void
+    {
+        $order = $this->orderWithCourier(['cod_amount' => 50]);
+        $url = "/api/orders/{$order->id}/price";
+        $price = ['cod_amount' => 45, 'delivery_cost' => 1.5, 'reason' => 'Zbritje'];
+
+        foreach ([Role::Warehouse, Role::Financier, Role::RefusalManager, Role::Courier] as $role) {
+            $this->actingAs($this->staff($role))->putJson($url, $price)->assertForbidden();
+        }
+        $this->actingAs($this->client->user)->putJson($url, $price)->assertForbidden();
+        $this->actingAs($this->staff(Role::Support))->putJson($url, $price)->assertOk()->assertJson(['cod_amount' => '45.00', 'delivery_cost' => '1.50']);
+        $this->assertStringContainsString('Zbritje', $order->events()->get()->last()->note);
+
+        // Pas dorëzimit ndryshon vetëm transporti
+        $this->deliver($order);
+        $this->actingAs($this->staff(Role::Manager))->putJson($url, [...$price, 'cod_amount' => 40])->assertUnprocessable();
+        $this->putJson($url, [...$price, 'delivery_cost' => 2])->assertOk();
+    }
+
+    public function test_labels_print_together_but_only_own_orders(): void
+    {
+        $mine = [$this->orderWithCourier(), $this->orderWithCourier()];
+        $foreign = $this->actingAs($this->other->user)->postJson('/api/orders', $this->orderData())->json();
+        $ids = "{$mine[0]->id},{$mine[1]->id},{$foreign['id']}";
+
+        $this->actingAs($this->client->user)->get("/etiketat?ids={$ids}")->assertOk()
+            ->assertSee($mine[0]->code)->assertSee($mine[1]->code)->assertDontSee($foreign['code']);
+        $this->get('/etiketat')->assertNotFound();
+    }
+
+    public function test_client_can_be_moved_to_another_template(): void
+    {
+        $partner = PriceTemplate::create(['name' => 'Partner']);
+        $partner->items()->create(['package_size_id' => $this->small, 'zone_id' => $this->zone, 'delivery_price' => 1.2, 'return_price' => 0.6]);
+        $old = $this->orderWithCourier();
+
+        $url = "/api/price-templates/{$partner->id}/clients";
+        $this->actingAs($this->staff(Role::Support))->putJson($url, ['client_ids' => [$this->client->id]])->assertForbidden();
+        $this->actingAs($this->staff(Role::Manager))->putJson($url, ['client_ids' => [$this->client->id]])->assertOk();
+
+        $this->actingAs($this->client->fresh()->user)->postJson('/api/orders', $this->orderData())->assertJson(['delivery_cost' => '1.20']);
+        $this->assertSame('2.00', $old->fresh()->delivery_cost);
+        $this->assertSame($this->template->id, $this->other->fresh()->price_template_id);
+    }
+
+    public function test_overview_counts_delivery_rate_and_cities(): void
+    {
+        foreach (['Prishtinë', 'prishtina', 'Pejë', 'Atlantidë'] as $i => $city) {
+            $order = $this->orderWithCourier(['recipient_city' => $city]);
+            $i === 2 ? $this->refuse($order) : $this->deliver($order);
+        }
+        $url = '/api/overview?from='.today()->toDateString().'&to='.today()->toDateString();
+
+        $this->actingAs($this->client->user)->getJson($url)->assertOk()
+            ->assertJson(['delivered' => 3, 'refused' => 1, 'delivery_rate' => 75, 'clients' => null])
+            ->assertJsonPath('cities.list.0.name', 'Prishtinë')->assertJsonPath('cities.list.0.total', 2)->assertJsonPath('cities.other', 1);
+        $this->actingAs($this->other->user)->getJson($url)->assertJson(['total' => 0, 'delivery_rate' => null]);
+        $this->actingAs($this->staff(Role::Admin))->getJson($url)->assertJsonPath('clients.0.rate', 75);
+        $this->actingAs($this->staff(Role::Courier))->getJson($url)->assertForbidden();
+    }
 }

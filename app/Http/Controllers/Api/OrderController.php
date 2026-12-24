@@ -24,6 +24,7 @@ class OrderController extends Controller
             'q' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::enum(OrderStatus::class)],
             'client_id' => ['nullable', 'integer'],
+            'settlement' => ['nullable', Rule::in(['unsettled', 'pending', 'settled'])],
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date'],
         ]);
@@ -36,6 +37,7 @@ class OrderController extends Controller
                 ->orWhere('recipient_phone', 'like', "%{$q}%")))
             ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->when($filters['client_id'] ?? null, fn ($query, $id) => $query->where('client_id', $id))
+            ->when($filters['settlement'] ?? null, fn ($query, $state) => $query->settlementState($state))
             ->when($filters['from'] ?? null, fn ($query, $from) => $query->whereDate('created_at', '>=', $from))
             ->when($filters['to'] ?? null, fn ($query, $to) => $query->whereDate('created_at', '<=', $to))
             ->latest('id')
@@ -103,6 +105,18 @@ class OrderController extends Controller
         $order = Order::visibleTo($request->user())->findOrFail($id);
 
         return response()->json($this->orders->moveTo($order, OrderStatus::Cancelled, $request->user(), 'Porosia u anulua'));
+    }
+
+    /** Ndryshimi i çmimit; arsyeja dhe vlerat e vjetra ruhen te rrugëtimi dhe historiku. */
+    public function changePrice(Request $request, Order $order): JsonResponse
+    {
+        $data = $request->validate([
+            'cod_amount' => ['required', 'numeric', 'min:0', 'max:10000', 'decimal:0,2'],
+            'delivery_cost' => ['required', 'numeric', 'min:0', 'max:1000', 'decimal:0,2'],
+            'reason' => ['required', 'string', 'max:150'],
+        ]);
+
+        return response()->json($this->orders->changePrice($order, $request->user(), $data));
     }
 
     public function changeSize(Request $request, Order $order): JsonResponse

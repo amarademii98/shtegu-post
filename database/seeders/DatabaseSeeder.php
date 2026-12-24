@@ -30,6 +30,7 @@ class DatabaseSeeder extends Seeder
     public function run(OrderService $orders, SettlementService $settlements): void
     {
         DB::transaction(fn () => $this->seed($orders, $settlements));
+        $this->call(MoreDataSeeder::class);
     }
 
     private function seed(OrderService $orders, SettlementService $settlements): void

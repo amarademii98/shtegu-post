@@ -11,8 +11,9 @@ async function load() {
   templates = await api('GET', 'price-templates');
   $('#templates').innerHTML = templates.map((t) => `<section class="panel">
     <header><div><h2>${esc(t.name)}</h2><span class="muted">${esc(t.description)}</span></div>
-      <div class="actions"><span>Klientë: ${t.clients_count}</span><button class="small secondary" data-edit="${t.id}">Ndrysho çmimet</button>
+      <div class="actions"><button class="small" data-assign="${t.id}">Cakto klientë</button><button class="small secondary" data-edit="${t.id}">Ndrysho çmimet</button>
       ${t.is_default || t.clients_count ? '' : `<button class="small danger" data-delete="${t.id}">Fshi</button>`}</div></header>
+    <p class="panel-body">${t.clients.length ? `Klientët: ${t.clients.map((c) => esc(c.business_name)).join(', ')}` : 'Asnjë klient nuk e përdor ende.'}</p>
     <div class="table-wrap"><table><thead><tr><th scope="col">Madhësia</th>${zones.map((z) => `<th scope="col" class="right">${esc(z.name)}</th>`).join('')}</tr></thead>
     <tbody>${sizes.map((s) => `<tr><th scope="row">${esc(s.code)}, deri ${Number(s.max_weight)} kg</th>${zones.map((z) => {
       const item = findItem(t, s, z);
@@ -38,7 +39,8 @@ function open(template = null) {
 
 $('#new').addEventListener('click', () => open());
 $('#templates').addEventListener('click', (event) => {
-  const { edit, delete: remove } = event.target.dataset;
+  const { edit, delete: remove, assign } = event.target.dataset;
+  if (assign) openAssign(templates.find((t) => t.id === Number(assign)));
   if (edit) open(templates.find((t) => t.id === Number(edit)));
   if (remove) {
     run(event.target, async () => {
@@ -48,6 +50,25 @@ $('#templates').addEventListener('click', (event) => {
       await load();
     });
   }
+});
+/* Caktimi i klientëve: tregohet edhe shablloni ku janë tani */
+let assigning = null;
+function openAssign(template) {
+  assigning = template;
+  openDialog($('#assign-dialog'));
+  $('#assign-title').textContent = `Cakto klientë te ${template.name}`;
+  const others = templates.filter((t) => t.id !== template.id).flatMap((t) => t.clients.map((c) => ({ ...c, from: t.name })))
+    .sort((a, b) => a.business_name.localeCompare(b.business_name));
+  $('#assign-list').innerHTML = others.map((c) => `<label><input type="checkbox" value="${c.id}"> ${esc(c.business_name)} <span class="muted">tani te ${esc(c.from)}</span></label>`).join('')
+    || '<p class="muted">Të gjithë klientët janë tashmë në këtë shabllon.</p>';
+}
+onSubmit($('#assign-form'), async () => {
+  const client_ids = [...document.querySelectorAll('#assign-list input:checked')].map((box) => Number(box.value));
+  if (!client_ids.length) throw new Error('Zgjidh së paku një klient.');
+  const { message } = await api('PUT', `price-templates/${assigning.id}/clients`, { client_ids });
+  $('#assign-dialog').close();
+  toast(message);
+  await load();
 });
 onSubmit(form, async ({ name, description }) => {
   const price = (kind, s, z) => $(`[data-kind="${kind}"][data-size="${s.id}"][data-zone="${z.id}"]`).value;

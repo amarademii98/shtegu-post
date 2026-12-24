@@ -17,5 +17,5 @@
         <div><span class="muted">Madhësia</span><strong>{{ $order->packageSize->code }}</strong></div>
         <div><span class="muted">Data</span><strong>{{ $order->created_at->format('d.m.Y') }}</strong></div>
     </div>
-    <div class="barcode">{!! $barcode !!}<p>{{ $order->code }}</p></div>
+    <div class="barcode">{!! $barcode->svg($order->code) !!}<p>{{ $order->code }}</p></div>
 </article>

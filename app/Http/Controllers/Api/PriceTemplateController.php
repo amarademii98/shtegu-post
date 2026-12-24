@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Client;
 use App\Models\PriceTemplate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ class PriceTemplateController extends Controller
 {
     public function index(): JsonResponse
     {
-        return response()->json(PriceTemplate::with('items')->withCount('clients')->orderBy('name')->get());
+        return response()->json(PriceTemplate::with('items', 'clients:id,business_name,price_template_id')->withCount('clients')->orderBy('name')->get());
     }
 
     public function store(Request $request): JsonResponse
@@ -26,6 +27,21 @@ class PriceTemplateController extends Controller
     public function update(Request $request, PriceTemplate $priceTemplate): JsonResponse
     {
         return response()->json($this->save($priceTemplate, $this->validated($request, $priceTemplate)));
+    }
+
+    /** Kalon klientët e zgjedhur në këtë shabllon; porositë e tyre të vjetra nuk ndryshojnë. */
+    public function assignClients(Request $request, PriceTemplate $priceTemplate): JsonResponse
+    {
+        $data = $request->validate([
+            'client_ids' => ['required', 'array', 'min:1'],
+            'client_ids.*' => ['integer', 'distinct', 'exists:clients,id'],
+        ]);
+
+        DB::transaction(fn () => Client::findMany($data['client_ids'])->each->update(['price_template_id' => $priceTemplate->id]));
+
+        return response()->json(['message' => count($data['client_ids']) === 1
+            ? "Klienti kaloi në shabllonin {$priceTemplate->name}."
+            : count($data['client_ids'])." klientë kaluan në shabllonin {$priceTemplate->name}."]);
     }
 
     public function destroy(PriceTemplate $priceTemplate): Response

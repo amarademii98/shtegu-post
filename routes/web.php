@@ -17,6 +17,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/porosite/{id}', [PageController::class, 'order'])->whereNumber('id');
     Route::get('/porosite/{id}/etiketa', [PageController::class, 'label'])->whereNumber('id');
 
+    Route::get('/etiketat', [PageController::class, 'labels']);
+
     // Ekranet kthejnë vetëm HTML; të dhënat i merr JavaScript-i nga /api
     foreach (config('pages') as $page => [$title, $roles]) {
         Route::view("/{$page}", "pages.{$page}", ['title' => $title])->middleware('role:'.implode(',', $roles));

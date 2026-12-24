@@ -2,7 +2,8 @@
 @php($role = auth()->user()->role->value)
 @section('actions')
     <a class="button secondary" href="/porosite/{{ $order->id }}/etiketa">Printo etiketën</a>
-    @if (in_array($role, ['support', 'manager', 'admin']))<button type="button" class="secondary" id="edit" hidden>Korrigjo marrësin</button>@endif
+    @if (in_array($role, ['support', 'manager', 'admin']))<button type="button" class="secondary" id="reprice" hidden>Ndrysho çmimin</button>
+        <button type="button" class="secondary" id="edit" hidden>Korrigjo marrësin</button>@endif
     @if (in_array($role, ['warehouse', 'refusal_manager', 'manager', 'admin']))<button type="button" class="secondary" id="resize" hidden>Ndrysho madhësinë</button>@endif
     @if (in_array($role, ['client', 'support', 'manager', 'admin']))<button type="button" class="danger" id="cancel" hidden>Anulo porosinë</button>@endif
 @endsection
@@ -26,6 +27,19 @@
                 <div class="field wide"><label for="s-reason">Arsyeja</label><input id="s-reason" name="reason" required maxlength="150" placeholder="p.sh. pesha e matur 7 kg"></div>
                 <p class="note wide">Kosto e transportit rillogaritet sipas shabllonit të klientit.</p>
                 <div class="actions wide"><button type="submit">Ndrysho madhësinë</button><button type="button" class="secondary" data-close>Mbyll</button></div>
+            </form>
+        </div>
+    </dialog>
+
+    <dialog id="price-dialog" aria-labelledby="price-title">
+        <header><h2 id="price-title">Ndrysho çmimin</h2></header>
+        <div class="panel-body">
+            <form class="grid" id="price-form">
+                <div class="field"><label for="p-cod">Arkëtohet nga marrësi (€)</label><input id="p-cod" name="cod_amount" type="number" min="0" step="0.01" required></div>
+                <div class="field"><label for="p-delivery">Kosto e transportit (€)</label><input id="p-delivery" name="delivery_cost" type="number" min="0" step="0.01" required></div>
+                <div class="field wide"><label for="p-reason">Arsyeja</label><input id="p-reason" name="reason" required maxlength="150" placeholder="p.sh. zbritje e kërkuar nga klienti"></div>
+                <p class="note wide">Çmimi i vjetër, arsyeja dhe emri yt ruhen në rrugëtimin e pakos.</p>
+                <div class="actions wide"><button type="submit">Ndrysho çmimin</button><button type="button" class="secondary" data-close>Mbyll</button></div>
             </form>
         </div>
     </dialog>

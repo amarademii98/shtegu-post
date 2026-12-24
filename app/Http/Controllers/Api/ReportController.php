@@ -10,6 +10,7 @@ use App\Models\Refusal;
 use App\Models\ReturnRequest;
 use App\Models\Settlement;
 use App\Models\Ticket;
+use App\Services\OverviewService;
 use App\Services\ReportService;
 use App\Services\SettlementService;
 use Illuminate\Http\JsonResponse;
@@ -35,6 +36,17 @@ class ReportController extends Controller
             'clients' => $this->reports->byClient($from, $to),
             'categories' => $this->reports->byCategory($from, $to),
         ]);
+    }
+
+    /** Raportet e ballinës; klienti sheh vetëm të dhënat e veta. */
+    public function overview(Request $request, OverviewService $overview): JsonResponse
+    {
+        $data = $request->validate([
+            'from' => ['required', 'date'],
+            'to' => ['required', 'date', 'after_or_equal:from'],
+        ]);
+
+        return response()->json($overview->build($request->user(), Carbon::parse($data['from']), Carbon::parse($data['to'])));
     }
 
     /** Numrat e panelit fillestar, sipas rolit. */

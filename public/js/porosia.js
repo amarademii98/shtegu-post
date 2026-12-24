@@ -32,6 +32,7 @@ if ($('#history')) {
 const finished = ['delivered', 'returned', 'cancelled'].includes(order.status);
 if ($('#cancel')) $('#cancel').hidden = order.status !== 'registered';
 if ($('#edit')) $('#edit').hidden = finished;
+if ($('#reprice')) $('#reprice').hidden = Boolean(order.settlement_id) || ['returned', 'cancelled'].includes(order.status);
 if ($('#resize')) $('#resize').hidden = Boolean(order.settlement_id || order.return_request_id) || ['returned', 'cancelled'].includes(order.status);
 
 $('#cancel')?.addEventListener('click', (event) => run(event.target, async () => {
@@ -46,6 +47,14 @@ $('#resize')?.addEventListener('click', async () => {
   options($('#s-size'), sizes.filter((s) => s.id !== order.package_size_id).map((s) => [s.id, `${s.code}, ${s.name.toLowerCase()}`]));
 });
 onSubmit($('#size-form'), async (data) => { await api('PUT', `orders/${id}/size`, data); reload(); });
+
+$('#reprice')?.addEventListener('click', () => {
+  openDialog($('#price-dialog'));
+  $('#p-cod').value = order.cod_amount;
+  $('#p-cod').readOnly = order.status === 'delivered'; // paratë janë marrë tashmë
+  $('#p-delivery').value = order.delivery_cost;
+});
+onSubmit($('#price-form'), async (data) => { await api('PUT', `orders/${id}/price`, data); reload(); });
 
 $('#edit')?.addEventListener('click', () => {
   openDialog($('#edit-dialog'));

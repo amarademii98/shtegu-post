@@ -26,6 +26,12 @@ Shembull: klienti regjistron porosi.
 
 **Si detyrohet korrieri t'i dorëzojë refuzimet?** Pakoja mbetet në ngarkimin e tij derisa menaxheri i refuzimeve ta pranojë (`refusals.received_at`). Nëse ka refuzime nga ditët e kaluara, depoja nuk mund t'i ngarkojë pako të reja (`WarehouseController@dispatchToCourier`).
 
+**Si llogaritet përqindja e dorëzimit?** Të dorëzuara / (të dorëzuara + të refuzuara). Pakot që janë ende rrugës nuk hyjnë (`OverviewService@percent`).
+
+**Si punon harta?** Serveri numëron pakot sipas qytetit dhe i lidh me koordinatat te `config/cities.php`. JavaScript-i (`ballina.js`) e vizaton kufirin dhe rrathët si SVG; sipërfaqja e rrethit rritet me numrin e pakove.
+
+**Kush e ndryshon çmimin?** Vetëm support, menaxheri dhe administratori, me arsye të detyrueshme dhe vetëm para barazimit (`OrderService@changePrice`).
+
 **Si pengohet barazimi i dyfishtë?** `settlement_id` duhet të jetë bosh dhe rreshtat bllokohen me `lockForUpdate` brenda transaksionit.
 
 **Pse klienti nuk sheh porosinë e tjetrit?** `Order::scopeVisibleTo` e filtron query-n në server; përgjigjja është 404.

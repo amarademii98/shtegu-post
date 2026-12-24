@@ -7,7 +7,7 @@
 $all = ['admin', 'manager', 'refusal_manager', 'financier', 'warehouse', 'courier', 'support', 'client'];
 
 return [
-    'paneli' => ['Paneli', ['admin', 'manager', 'financier', 'warehouse', 'support', 'client'], 'home'],
+    'paneli' => ['Ballina', ['admin', 'manager', 'financier', 'warehouse', 'support', 'client'], 'home'],
     'dergesat' => ['Dërgesat e mia', ['courier'], 'truck'],
     'fitimi-im' => ['Shitja dhe fitimi im', ['courier'], 'wallet'],
     'refuzimet' => ['Pakot e refuzuara', ['refusal_manager', 'manager', 'admin'], 'refuse'],

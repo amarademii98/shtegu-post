@@ -11,6 +11,8 @@ Projekt final në lëndën *Programim i Ueb Aplikacioneve*.
 2. Kliko dy herë `instalo.bat` dhe prit mesazhin "Instalimi perfundoi". Krijon databazën `posta_shpejt` me të dhënat demonstruese. Nëse e hap përsëri, databaza kthehet në gjendjen fillestare.
 3. Kliko dy herë `nis.bat`. Ai shton vetë edhe ndryshimet e reja në databazë, pa fshirë të dhëna. Aplikacioni hapet në <http://127.0.0.1:8000>.
 
+**Shumë të dhëna për testim:** instalimi i ri i ka brenda. Për një databazë ekzistuese, hap `shto-te-dhena.bat`; ai shton 20 korrierë gjithsej, 10 klientë dhe mbi 1.100 porosi pa fshirë asgjë.
+
 Me terminal (çdo sistem):
 
 ```bash
@@ -35,7 +37,7 @@ Fjalëkalimi për të gjitha: `password`
 | Financier | financier@shtegu.test | Barazimet, arka, hyrjet dhe daljet, fitimi |
 | Depoist | depo@shtegu.test | Pranimi i pakove dhe ngarkimi te korrieri |
 | Korrier | postier@shtegu.test, postier2@shtegu.test | Dorëzimi ose refuzimi, shitja ditore dhe fitimi i vet |
-| Support | support@shtegu.test | Kërkesat për ndihmë, korrigjimi i marrësit |
+| Support | support@shtegu.test | Kërkesat për ndihmë, korrigjimi i marrësit dhe i çmimit |
 | Klient | klient@shtegu.test, klient2@shtegu.test, klient3@shtegu.test | Porositë, barazimi, kthimet |
 
 ## Struktura

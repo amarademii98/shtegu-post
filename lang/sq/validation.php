@@ -39,7 +39,7 @@ return [
         'phone' => 'telefoni', 'role' => 'roli', 'client_id' => 'klienti', 'recipient_name' => 'emri i marrësit',
         'recipient_phone' => 'telefoni i marrësit', 'recipient_city' => 'qyteti', 'recipient_address' => 'adresa',
         'description' => 'përshkrimi', 'note' => 'shënimi', 'package_size_id' => 'madhësia', 'zone_id' => 'zona',
-        'cod_amount' => 'shuma për arkëtim', 'reason' => 'arsyeja', 'courier_id' => 'korrieri', 'order_ids' => 'pakot',
+        'delivery_cost' => 'kosto e transportit', 'client_ids' => 'klientët', 'cod_amount' => 'shuma për arkëtim', 'reason' => 'arsyeja', 'courier_id' => 'korrieri', 'order_ids' => 'pakot',
         'decision' => 'vendimi', 'status' => 'gjendja', 'payment_method' => 'mënyra e pagesës', 'staff_note' => 'arsyeja',
         'category' => 'kategoria', 'amount' => 'shuma', 'date' => 'data', 'type' => 'lloji', 'business_name' => 'emri i biznesit',
         'city' => 'qyteti', 'address' => 'adresa', 'price_template_id' => 'shablloni i kostove', 'subject' => 'tema',

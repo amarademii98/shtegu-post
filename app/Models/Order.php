@@ -114,6 +114,16 @@ class Order extends Model
         return $query->where('status', OrderStatus::Delivered)->whereNotNull('courier_fee')->whereNull('courier_payout_id');
     }
 
+    /** Gjendja e barazimit: e përfunduar pa barazuar, në pritje të pagesës, ose e barazuar (e mbyllur). */
+    public function scopeSettlementState(Builder $query, string $state): Builder
+    {
+        return match ($state) {
+            'unsettled' => $query->whereNull('settlement_id')->whereIn('status', [OrderStatus::Delivered, OrderStatus::Returned]),
+            'pending' => $query->whereHas('settlement', fn ($s) => $s->where('status', 'pending')),
+            'settled' => $query->whereHas('settlement', fn ($s) => $s->where('status', 'paid')),
+        };
+    }
+
     /** Paratë e arkëtuara që korrieri nuk i ka dorëzuar ende në arkë. */
     public function scopeCashWithCourier(Builder $query): Builder
     {

@@ -23,6 +23,7 @@ class LookupController extends Controller
             'sizes' => PackageSize::orderBy('max_weight')->get(['id', 'code', 'name', 'max_weight']),
             'zones' => Zone::orderBy('id')->get(['id', 'name']),
             'statuses' => collect($request->user()->role === Role::RefusalManager ? Order::REFUSAL_STATUSES : OrderStatus::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()]),
+            'cities' => array_keys(config('cities')),
             'reasons' => Refusal::REASONS,
             'categories' => Transaction::CATEGORIES,
         ]);

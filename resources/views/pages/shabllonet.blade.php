@@ -3,6 +3,15 @@
 @section('content')
     <p class="note" style="margin-bottom:1.5rem">Çmimet e reja vlejnë për porositë e ardhshme. Porositë e regjistruara e ruajnë çmimin e ditës kur janë krijuar.</p>
     <div id="templates"></div>
+    <dialog id="assign-dialog" aria-labelledby="assign-title">
+        <header><h2 id="assign-title"></h2></header>
+        <div class="panel-body">
+            <form id="assign-form">
+                <div class="checklist" id="assign-list"></div>
+                <div class="actions"><button type="submit">Kalo klientët e zgjedhur</button><button type="button" class="secondary" data-close>Mbyll</button></div>
+            </form>
+        </div>
+    </dialog>
     <dialog id="dialog" aria-labelledby="dialog-title">
         <header><h2 id="dialog-title"></h2></header>
         <div class="panel-body">

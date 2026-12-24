@@ -29,6 +29,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     // Për çdo përdorues të kyçur
     Route::get('lookups', [LookupController::class, 'index']);
     Route::get('dashboard', [ReportController::class, 'dashboard']);
+    Route::get('overview', [ReportController::class, 'overview'])->middleware('role:client,manager,admin');
     Route::get('orders', [OrderController::class, 'index']);
     Route::get('orders/{id}', [OrderController::class, 'show'])->whereNumber('id');
     Route::put('password', [UserController::class, 'changePassword']);
@@ -40,6 +41,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('orders/{id}/cancel', [OrderController::class, 'cancel'])->whereNumber('id');
     });
     Route::put('orders/{order}', [OrderController::class, 'update'])->middleware('role:support,manager,admin');
+    Route::put('orders/{order}/price', [OrderController::class, 'changePrice'])->middleware('role:support,manager,admin');
     Route::put('orders/{order}/size', [OrderController::class, 'changeSize'])
         ->middleware('role:warehouse,refusal_manager,manager,admin');
 
@@ -102,6 +104,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::middleware('role:manager,admin')->group(function () {
         Route::post('clients', [ClientController::class, 'store']);
         Route::put('clients/{client}', [ClientController::class, 'update']);
+        Route::put('price-templates/{priceTemplate}/clients', [PriceTemplateController::class, 'assignClients']);
         Route::apiResource('price-templates', PriceTemplateController::class)->except('show');
         Route::get('audits', [AuditController::class, 'index']);
     });

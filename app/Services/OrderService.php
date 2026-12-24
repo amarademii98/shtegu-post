@@ -143,6 +143,29 @@ class OrderService
         });
     }
 
+    /** Çmimi ndryshon vetëm para barazimit; pas dorëzimit paratë janë marrë, prandaj arkëtimi mbyllet. */
+    public function changePrice(Order $order, User $user, array $data): Order
+    {
+        return DB::transaction(function () use ($order, $user, $data) {
+            $order = Order::lockForUpdate()->findOrFail($order->id);
+
+            if ($order->settlement_id || in_array($order->status, [OrderStatus::Cancelled, OrderStatus::Returned], true)) {
+                throw ValidationException::withMessages(['delivery_cost' => 'Çmimi nuk ndryshohet pasi porosia është barazuar, kthyer ose anuluar.']);
+            }
+            if ($order->status === OrderStatus::Delivered && (float) $data['cod_amount'] !== (float) $order->cod_amount) {
+                throw ValidationException::withMessages(['cod_amount' => 'Pakoja është dorëzuar dhe paratë janë arkëtuar. Ndrysho vetëm transportin.']);
+            }
+
+            $before = "{$order->cod_amount} € / {$order->delivery_cost} €";
+            $order->update(['cod_amount' => $data['cod_amount'], 'delivery_cost' => $data['delivery_cost']]);
+            if ($order->wasChanged()) {
+                $this->addEvent($order, $user, "Çmimi (arkëtimi / transporti) nga {$before} në {$order->cod_amount} € / {$order->delivery_cost} €: {$data['reason']}");
+            }
+
+            return $order;
+        });
+    }
+
     public function addEvent(Order $order, User $user, ?string $note): void
     {
         $order->events()->create(['user_id' => $user->id, 'status' => $order->status, 'note' => $note]);

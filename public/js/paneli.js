@@ -21,6 +21,9 @@ if (data.balance) {
     ${figure('Kosto e kthimeve', money(data.balance.return_total))}</dl>`;
 }
 
+$('#figures').innerHTML = html;
+html = '';
+
 if (data.pending) {
   // Secili rol sheh vetëm punët që mund t'i kryejë
   const tasks = [
@@ -45,3 +48,8 @@ html += `<section class="panel"><header><h2>Porositë sipas gjendjes</h2></heade
 </tbody></table></section>`;
 
 $('#panel').innerHTML = html;
+
+if ($('#overview')) {
+  const { startOverview } = await import('./ballina.js');
+  startOverview();
+}
