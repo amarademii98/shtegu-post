@@ -13,6 +13,7 @@ use App\Models\Ticket;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Zone;
+use App\Services\CourierService;
 use App\Services\OrderService;
 use App\Services\SettlementService;
 use Illuminate\Database\Seeder;
@@ -90,8 +91,8 @@ class DatabaseSeeder extends Seeder
         Auth::setUser($this->users['admin']);
 
         $zones = collect(['Kosovë', 'Shqipëri', 'Maqedoni e Veriut'])->map(fn ($name) => Zone::create(['name' => $name]));
-        $sizes = collect([['S', 'E vogël', 2], ['M', 'Mesatare', 5], ['L', 'E madhe', 15], ['XL', 'Shumë e madhe', 30]])
-            ->map(fn ($s) => PackageSize::create(['code' => $s[0], 'name' => $s[1], 'max_weight' => $s[2]]));
+        $sizes = collect([['S', 'E vogël', 2, 0.60], ['M', 'Mesatare', 5, 0.80], ['L', 'E madhe', 15, 1.00], ['XL', 'Shumë e madhe', 30, 1.50]])
+            ->map(fn ($s) => PackageSize::create(['code' => $s[0], 'name' => $s[1], 'max_weight' => $s[2], 'courier_fee' => $s[3]]));
 
         // Çmimi bazë sipas zonës, pastaj shtesa sipas madhësisë dhe zbritja sipas shabllonit
         $base = [2.00, 5.00, 4.50];
@@ -166,7 +167,7 @@ class DatabaseSeeder extends Seeder
             return;
         }
         $at($step, $this->users['depo']);
-        $order = $orders->moveTo($order, OrderStatus::OutForDelivery, $this->users['depo'], "U ngarkua te postieri {$courier->name}", ['courier_id' => $courier->id]);
+        $order = $orders->moveTo($order, OrderStatus::OutForDelivery, $this->users['depo'], "U ngarkua te korrieri {$courier->name}", ['courier_id' => $courier->id]);
 
         $step = $step->copy()->addHours(mt_rand(2, 7));
         if ($step->gt($end)) {
@@ -174,7 +175,7 @@ class DatabaseSeeder extends Seeder
         }
         $at($step, $courier);
         if (mt_rand(1, 100) > 14) {
-            $orders->moveTo($order, OrderStatus::Delivered, $courier, 'Iu dorëzua marrësit', ['delivered_at' => now()]);
+            $orders->deliver($order, $courier);
 
             return;
         }
@@ -185,8 +186,8 @@ class DatabaseSeeder extends Seeder
             return;
         }
         $at($step, $this->users['refuzime']);
-        $orders->moveTo($order, OrderStatus::ReturnReady, $this->users['refuzime'], 'Do të kthehet te klienti');
-        $order->refusals()->first()->update(['decision' => 'return', 'processed_by' => $this->users['refuzime']->id, 'processed_at' => now()]);
+        $orders->receiveRefusals($order->refusals()->get(), $this->users['refuzime']);
+        $orders->decideRefusal($order->refusals()->first(), $this->users['refuzime'], 'return');
     }
 
     private function settleWeek(SettlementService $settlements, $clients, array $couriers): void
@@ -196,6 +197,10 @@ class DatabaseSeeder extends Seeder
             if (Order::where('courier_id', $courier->id)->cashWithCourier()->exists()) {
                 Auth::setUser($finance);
                 $settlements->receiveCash($courier, $finance);
+            }
+            if (Order::where('courier_id', $courier->id)->courierUnpaid()->exists()) {
+                Auth::setUser($finance);
+                app(CourierService::class)->pay($courier, $finance);
             }
         }
         foreach ($clients as $client) {
@@ -220,7 +225,7 @@ class DatabaseSeeder extends Seeder
     {
         $now = now()->copy();
         $depot = $this->users['depo'];
-        // [klienti, sa pako, deri në cilën gjendje, postieri]
+        // [klienti, sa pako, deri në cilën gjendje, korrieri]
         $plan = [
             [0, 2, OrderStatus::Registered, 0], [1, 2, OrderStatus::Registered, 0], [2, 1, OrderStatus::Registered, 0],
             [0, 2, OrderStatus::InWarehouse, 0], [2, 2, OrderStatus::InWarehouse, 0],
@@ -258,26 +263,30 @@ class DatabaseSeeder extends Seeder
                     continue;
                 }
                 $step(8, $depot);
-                $order = $orders->moveTo($order, OrderStatus::OutForDelivery, $depot, "U ngarkua te postieri {$courier->name}", ['courier_id' => $courier->id]);
+                $order = $orders->moveTo($order, OrderStatus::OutForDelivery, $depot, "U ngarkua te korrieri {$courier->name}", ['courier_id' => $courier->id]);
                 if ($target === OrderStatus::OutForDelivery) {
                     continue;
                 }
                 $step(4, $courier);
                 if ($target === OrderStatus::Delivered) {
-                    $orders->moveTo($order, OrderStatus::Delivered, $courier, 'Iu dorëzua marrësit', ['delivered_at' => now()]);
+                    $orders->deliver($order, $courier);
 
                     continue;
                 }
                 $order = $orders->refuse($order, $courier, ['refused', 'wrong_size', 'no_answer'][$n % 3], null);
+                if ($target === OrderStatus::Refused && $i === 1) {
+                    $step(2, $this->users['refuzime']); // njëra është pranuar në depo, të tjerat janë te korrierët
+                    $orders->receiveRefusals($order->refusals()->get(), $this->users['refuzime']);
+                }
                 if ($target === OrderStatus::ReturnReady) {
                     $step(2, $this->users['refuzime']);
-                    $orders->moveTo($order, OrderStatus::ReturnReady, $this->users['refuzime'], 'Do të kthehet te klienti');
-                    $order->refusals()->first()->update(['decision' => 'return', 'processed_by' => $this->users['refuzime']->id, 'processed_at' => now()]);
+                    $orders->receiveRefusals($order->refusals()->get(), $this->users['refuzime']);
+        $orders->decideRefusal($order->refusals()->first(), $this->users['refuzime'], 'return');
                 }
             }
         }
 
-        // Postieri i parë i ka dorëzuar paratë, i dyti ende jo
+        // Korrieri i parë i ka dorëzuar paratë, i dyti ende jo
         Carbon::setTestNow($now->copy()->subHour());
         Auth::setUser($this->users['financier']);
         $settlements->receiveCash($couriers[0], $this->users['financier']);

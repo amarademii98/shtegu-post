@@ -4,7 +4,7 @@ import { changes } from './changes.js';
 const ENTITIES = {
   Order: 'Porosi', Settlement: 'Barazim financiar', ReturnRequest: 'Kërkesë kthimi', Refusal: 'Refuzim', CashHandover: 'Dorëzim në arkë',
   Transaction: 'Hyrje/dalje', PriceTemplate: 'Shabllon', PriceTemplateItem: 'Çmim i shabllonit', Client: 'Klient', User: 'Përdorues',
-  Ticket: 'Kërkesë për ndihmë', Zone: 'Zonë', PackageSize: 'Madhësi',
+  CourierPayout: 'Pagesë korrieri', Ticket: 'Kërkesë për ndihmë', Zone: 'Zonë', PackageSize: 'Madhësi',
 };
 const ACTIONS = { created: 'U krijua', updated: 'U ndryshua', deleted: 'U fshi' };
 options($('#entity'), Object.entries(ENTITIES), 'Të gjitha');

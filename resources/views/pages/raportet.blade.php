@@ -9,7 +9,7 @@
     <dl class="figures" id="summary" aria-live="polite"></dl>
     <section class="panel">
         <header><h2>Hyrjet dhe daljet në 6 muajt e fundit</h2>
-            <div class="legend"><span style="--key:var(--blue)">Hyrje</span><span style="--key:var(--orange)">Dalje</span></div></header>
+            <div class="legend"><span style="--key:var(--brand)">Hyrje</span><span style="--key:var(--orange)">Dalje</span></div></header>
         <div class="panel-body"><div class="chart" id="chart"></div></div>
         <div id="monthly"></div>
     </section>

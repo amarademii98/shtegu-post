@@ -10,6 +10,7 @@ use Illuminate\Support\Carbon;
 /**
  * Fitimi i kompanisë. Shuma e arkëtuar nga marrësi i takon klientit,
  * prandaj e hyrë është vetëm kosto e transportit dhe e kthimit.
+ * Prej saj zbriten fitimi i korrierëve dhe daljet e tjera.
  */
 class ReportService
 {
@@ -19,6 +20,7 @@ class ReportService
 
         $delivery = (float) Order::where('status', OrderStatus::Delivered)->whereBetween('delivered_at', $period)->sum('delivery_cost');
         $returns = (float) Order::where('status', OrderStatus::Returned)->whereBetween('returned_at', $period)->sum('return_cost');
+        $couriers = (float) Order::where('status', OrderStatus::Delivered)->whereBetween('delivered_at', $period)->sum('courier_fee');
         $income = $this->transactions('income', $from, $to);
         $expense = $this->transactions('expense', $from, $to);
 
@@ -27,8 +29,10 @@ class ReportService
             'return_income' => round($returns, 2),
             'other_income' => round($income, 2),
             'total_income' => round($delivery + $returns + $income, 2),
+            'courier_cost' => round($couriers, 2),
             'expenses' => round($expense, 2),
-            'profit' => round($delivery + $returns + $income - $expense, 2),
+            'total_expenses' => round($couriers + $expense, 2),
+            'profit' => round($delivery + $returns + $income - $couriers - $expense, 2),
         ];
     }
 

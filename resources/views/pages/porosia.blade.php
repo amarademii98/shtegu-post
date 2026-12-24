@@ -38,7 +38,7 @@
                 <div class="field"><label for="e-phone">Telefoni</label><input id="e-phone" name="recipient_phone" type="tel" required></div>
                 <div class="field"><label for="e-city">Qyteti</label><input id="e-city" name="recipient_city" required maxlength="80"></div>
                 <div class="field"><label for="e-address">Adresa</label><input id="e-address" name="recipient_address" required maxlength="200"></div>
-                <div class="field wide"><label for="e-note">Shënim për postierin</label><input id="e-note" name="note" maxlength="200"></div>
+                <div class="field wide"><label for="e-note">Shënim për korrierin</label><input id="e-note" name="note" maxlength="200"></div>
                 <div class="actions wide"><button type="submit">Ruaj</button><button type="button" class="secondary" data-close>Mbyll</button></div>
             </form>
         </div>

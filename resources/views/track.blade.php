@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
 <body>
-<header><a class="brand" href="/login">{{ config('app.name') }}</a></header>
+<header class="brand"><a href="/login"><img src="{{ asset('img/logo.png') }}" width="618" height="144" alt="{{ config('app.name') }}, kyçja"></a></header>
 <main class="track-page">
     <h1>Gjurmo dërgesën</h1>
     <form class="track-form" id="track-form">

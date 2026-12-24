@@ -6,17 +6,18 @@ use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Refusal;
+use App\Services\CourierService;
 use App\Services\OrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** Puna e postierit: dorëzimi ose refuzimi i pakove që i janë caktuar. */
+/** Puna e korrierit: dorëzimi ose refuzimi i pakove që i janë caktuar. */
 class DeliveryController extends Controller
 {
     public function __construct(private OrderService $orders) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, CourierService $couriers): JsonResponse
     {
         $mine = fn () => Order::where('courier_id', $request->user()->id);
 
@@ -24,7 +25,10 @@ class DeliveryController extends Controller
             'orders' => $mine()->where('status', OrderStatus::OutForDelivery)
                 ->with('client:id,business_name', 'packageSize:id,code')->orderBy('recipient_city')->get(),
             'cash' => (float) $mine()->cashWithCourier()->sum('cod_amount'),
-            'delivered_today' => $mine()->where('status', OrderStatus::Delivered)->whereDate('delivered_at', today())->count(),
+            'today' => $couriers->totals($request->user(), today(), today()),
+            // Pakot e refuzuara që korrieri duhet t'ia dorëzojë menaxherit të refuzimeve
+            'refusals' => Refusal::inStage('courier')->where('courier_id', $request->user()->id)
+                ->with('order:id,code,recipient_name,recipient_city,package_size_id,status', 'order.packageSize:id,code')->oldest('id')->get(),
         ]);
     }
 
@@ -32,8 +36,7 @@ class DeliveryController extends Controller
     {
         $order = Order::visibleTo($request->user())->findOrFail($id);
 
-        return response()->json($this->orders->moveTo($order, OrderStatus::Delivered, $request->user(),
-            'Iu dorëzua marrësit', ['delivered_at' => now()]));
+        return response()->json($this->orders->deliver($order, $request->user()));
     }
 
     public function refuse(Request $request, int $id): JsonResponse

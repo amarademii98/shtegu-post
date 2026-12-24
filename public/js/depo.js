@@ -1,6 +1,6 @@
 import { $, api, esc, onSubmit, options, pager, run, table, toast } from './app.js';
 
-options($('#courier'), (await api('GET', 'couriers')).map((c) => [c.id, c.name]), 'Zgjidh postierin');
+options($('#courier'), (await api('GET', 'couriers')).map((c) => [c.id, c.name]), 'Zgjidh korrierin');
 
 const base = [
   { label: 'Kodi', value: (o) => `<a href="/porosite/${o.id}">${esc(o.code)}</a>` },
@@ -19,7 +19,7 @@ async function loadWaiting(page = 1) {
 async function loadStored(page = 1) {
   const result = await api('GET', `orders?status=in_warehouse&page=${page}`);
   table($('#stored'), [{ label: 'Zgjidh', value: (o) => `<input type="checkbox" value="${o.id}" aria-label="Zgjidh ${esc(o.code)}">` }, ...base],
-    result.data, 'Depoja është bosh. Prano një pako për ta ngarkuar te postieri.');
+    result.data, 'Depoja është bosh. Prano një pako për ta ngarkuar te korrieri.');
   pager($('#stored'), result, loadStored);
 }
 

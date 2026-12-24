@@ -64,7 +64,7 @@ class PostalFlowTest extends TestCase
             'description' => 'Libra', 'package_size_id' => $this->small, 'zone_id' => $this->zone, 'cod_amount' => 50], ...$override];
     }
 
-    /** Krijon një porosi dhe e çon te postieri përmes API-së. */
+    /** Krijon një porosi dhe e çon te korrieri përmes API-së. */
     private function orderWithCourier(array $override = []): Order
     {
         $id = $this->actingAs($this->client->user)->postJson('/api/orders', $this->orderData($override))->assertCreated()->json('id');
@@ -79,6 +79,11 @@ class PostalFlowTest extends TestCase
     private function deliver(Order $order): void
     {
         $this->actingAs($this->staff(Role::Courier))->postJson("/api/deliveries/{$order->id}/deliver")->assertOk();
+    }
+
+    private function refuse(Order $order): void
+    {
+        $this->actingAs($this->staff(Role::Courier))->postJson("/api/deliveries/{$order->id}/refuse", ['reason' => 'refused'])->assertOk();
     }
 
     private function handOverCash(): void
@@ -193,6 +198,7 @@ class PostalFlowTest extends TestCase
 
         $manager = $this->staff(Role::RefusalManager);
         $refusal = $refused->refusals()->first();
+        $this->actingAs($manager)->postJson('/api/refusals/receive', ['code' => $refused->code])->assertOk();
         $this->actingAs($manager)->putJson("/api/refusals/{$refusal->id}", ['decision' => 'return'])->assertOk();
         $request = $this->actingAs($this->client->user)->postJson('/api/return-requests')->assertCreated()->json('id');
         $this->actingAs($manager)->putJson("/api/return-requests/{$request}", ['status' => 'completed'])->assertOk();
@@ -208,7 +214,8 @@ class PostalFlowTest extends TestCase
         $order = $this->orderWithCourier();
         $this->actingAs($this->staff(Role::Courier))->postJson("/api/deliveries/{$order->id}/refuse", ['reason' => 'no_answer'])->assertOk();
         $refusal = $order->refusals()->first();
-        $this->actingAs($this->staff(Role::RefusalManager))->putJson("/api/refusals/{$refusal->id}", ['decision' => 'redelivery'])->assertOk();
+        $this->actingAs($this->staff(Role::RefusalManager))->postJson('/api/refusals/receive', ['refusal_ids' => [$refusal->id]])->assertOk();
+        $this->putJson("/api/refusals/{$refusal->id}", ['decision' => 'redelivery'])->assertOk();
         $this->assertSame(OrderStatus::InWarehouse, $order->fresh()->status);
         $this->assertNull($order->fresh()->courier_id);
     }
@@ -216,6 +223,7 @@ class PostalFlowTest extends TestCase
     public function test_size_change_recalculates_cost_and_is_saved_in_history(): void
     {
         $order = $this->orderWithCourier();
+        $this->refuse($order);
         $this->actingAs($this->staff(Role::RefusalManager))
             ->putJson("/api/orders/{$order->id}/size", ['package_size_id' => $this->medium, 'reason' => 'Pesha 4 kg'])
             ->assertOk()->assertJson(['delivery_cost' => '3.00']);
@@ -267,5 +275,76 @@ class PostalFlowTest extends TestCase
         $this->actingAs($this->other->user)->getJson("/api/tickets/{$id}")->assertNotFound();
         $this->actingAs($this->staff(Role::Support))->postJson("/api/tickets/{$id}/messages", ['body' => 'U krye'])->assertCreated();
         $this->getJson("/api/tickets/{$id}")->assertJsonPath('status', 'answered');
+    }
+
+    public function test_courier_earns_by_size_and_new_fee_does_not_change_the_past(): void
+    {
+        PackageSize::find($this->small)->update(['courier_fee' => 0.60]);
+        PackageSize::find($this->medium)->update(['courier_fee' => 0.80]);
+        $this->deliver($this->orderWithCourier(['cod_amount' => 50]));
+        $this->deliver($this->orderWithCourier(['cod_amount' => 30, 'package_size_id' => $this->medium]));
+
+        $today = today()->toDateString();
+        $url = "/api/my-earnings?from={$today}&to={$today}";
+        $this->getJson($url)->assertOk()->assertJsonPath('today.sales', 80)->assertJsonPath('today.earnings', 1.4)->assertJsonPath('days.0.delivered', 2);
+
+        // Menaxheri e ndryshon tarifën; vlen vetëm për dorëzimet e reja
+        $this->actingAs($this->staff(Role::Manager))
+            ->putJson('/api/courier-fees', ['fees' => [['id' => $this->small, 'courier_fee' => 0.70]]])->assertOk();
+        $this->actingAs($this->staff(Role::Courier))->getJson($url)->assertJsonPath('today.earnings', 1.4);
+        $this->deliver($this->orderWithCourier());
+        $this->getJson($url)->assertJsonPath('today.earnings', 2.1);
+
+        // Korrieri nuk i ndryshon tarifat vetë
+        $this->putJson('/api/courier-fees', ['fees' => [['id' => $this->small, 'courier_fee' => 9]]])->assertForbidden();
+    }
+
+    public function test_courier_pay_lowers_company_profit_and_is_paid_once(): void
+    {
+        PackageSize::find($this->small)->update(['courier_fee' => 0.60]);
+        $this->deliver($this->orderWithCourier());
+        $today = today()->toDateString();
+        $courier = $this->staff(Role::Courier)->id;
+
+        $this->actingAs($this->staff(Role::Financier));
+        $this->getJson("/api/reports/profit?from={$today}&to={$today}")->assertJsonPath('summary.courier_cost', 0.6)->assertJsonPath('summary.profit', 1.4);
+        $this->postJson('/api/courier-payouts', ['courier_id' => $courier])->assertCreated()->assertJson(['orders_count' => 1, 'amount' => '0.60']);
+        $this->postJson('/api/courier-payouts', ['courier_id' => $courier])->assertUnprocessable();
+    }
+
+    public function test_courier_must_hand_over_refusals_before_new_packages(): void
+    {
+        $order = $this->orderWithCourier();
+        $this->refuse($order);
+        $refusal = $order->refusals()->first();
+        $manager = $this->staff(Role::RefusalManager);
+
+        $this->actingAs($this->staff(Role::Courier))->getJson('/api/deliveries')->assertJsonCount(1, 'refusals');
+        $this->actingAs($manager)->putJson("/api/refusals/{$refusal->id}", ['decision' => 'return'])->assertUnprocessable();
+
+        // Të nesërmen depoja nuk i jep pako të reja pa i dorëzuar refuzimet
+        $this->travel(1)->days();
+        $next = $this->actingAs($this->client->user)->postJson('/api/orders', $this->orderData())->json();
+        $this->actingAs($this->staff(Role::Warehouse))->postJson('/api/warehouse/receive', ['code' => $next['code']])->assertOk();
+        $load = ['courier_id' => $this->staff(Role::Courier)->id, 'order_ids' => [$next['id']]];
+        $this->postJson('/api/warehouse/dispatch', $load)->assertUnprocessable();
+
+        $this->actingAs($manager)->postJson('/api/refusals/receive', ['code' => $order->code])->assertOk();
+        $this->actingAs($this->staff(Role::Courier))->getJson('/api/deliveries')->assertJsonCount(0, 'refusals');
+        $this->actingAs($this->staff(Role::Warehouse))->postJson('/api/warehouse/dispatch', $load)->assertOk();
+    }
+
+    public function test_refusal_manager_sees_only_refused_packages(): void
+    {
+        $normal = $this->orderWithCourier();
+        $refused = $this->orderWithCourier();
+        $this->refuse($refused);
+
+        $this->actingAs($this->staff(Role::RefusalManager));
+        $this->getJson('/api/orders')->assertJsonPath('total', 1)->assertJsonPath('data.0.id', $refused->id);
+        $this->getJson("/api/orders/{$normal->id}")->assertNotFound();
+        $this->putJson("/api/orders/{$normal->id}/size", ['package_size_id' => $this->medium, 'reason' => 'x'])->assertNotFound();
+        $this->get('/porosite')->assertForbidden();
+        $this->get('/refuzimet')->assertOk();
     }
 }

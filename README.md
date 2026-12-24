@@ -1,4 +1,4 @@
-# Shtegu Post
+# Postman, sistem për postën e shpejtë
 
 Sistem për menaxhimin e postës së shpejtë: porosi, depo, dërgesa, refuzime, barazime financiare dhe fitimi i kompanisë.
 Projekt final në lëndën *Programim i Ueb Aplikacioneve*.
@@ -9,7 +9,7 @@ Projekt final në lëndën *Programim i Ueb Aplikacioneve*.
 
 1. Nise **MySQL** në XAMPP Control Panel. Duhet PHP 8.2 ose më i ri.
 2. Kliko dy herë `instalo.bat` dhe prit mesazhin "Instalimi perfundoi". Krijon databazën `posta_shpejt` me të dhënat demonstruese. Nëse e hap përsëri, databaza kthehet në gjendjen fillestare.
-3. Kliko dy herë `nis.bat`. Aplikacioni hapet në <http://127.0.0.1:8000>.
+3. Kliko dy herë `nis.bat`. Ai shton vetë edhe ndryshimet e reja në databazë, pa fshirë të dhëna. Aplikacioni hapet në <http://127.0.0.1:8000>.
 
 Me terminal (çdo sistem):
 
@@ -30,11 +30,11 @@ Fjalëkalimi për të gjitha: `password`
 | Roli | Email | Puna kryesore |
 |---|---|---|
 | Administrator | admin@shtegu.test | Gjithçka, përfshirë stafin |
-| Menaxher | menaxher@shtegu.test | Klientët, shabllonet e kostove, fitimi, historiku |
-| Menaxher i refuzimeve | refuzime@shtegu.test | Vendimet për refuzimet, kthimet, madhësia e pakos |
+| Menaxher | menaxher@shtegu.test | Klientët, shabllonet, tarifat e korrierëve, fitimi, historiku |
+| Menaxher i refuzimeve | refuzime@shtegu.test | Pranon refuzimet nga korrierët, vendos dhe i kthen; sheh vetëm pakot e refuzuara |
 | Financier | financier@shtegu.test | Barazimet, arka, hyrjet dhe daljet, fitimi |
-| Depoist | depo@shtegu.test | Pranimi i pakove dhe ngarkimi te postieri |
-| Postier | postier@shtegu.test, postier2@shtegu.test | Dorëzimi ose refuzimi |
+| Depoist | depo@shtegu.test | Pranimi i pakove dhe ngarkimi te korrieri |
+| Korrier | postier@shtegu.test, postier2@shtegu.test | Dorëzimi ose refuzimi, shitja ditore dhe fitimi i vet |
 | Support | support@shtegu.test | Kërkesat për ndihmë, korrigjimi i marrësit |
 | Klient | klient@shtegu.test, klient2@shtegu.test, klient3@shtegu.test | Porositë, barazimi, kthimet |
 
@@ -44,7 +44,7 @@ Fjalëkalimi për të gjitha: `password`
 app/Enums          Rolet dhe gjendjet e porosisë me kalimet e lejuara
 app/Http           Controllers (API dhe faqe) dhe middleware
 app/Models         Modelet Eloquent; Concerns/RecordsHistory ruan historikun
-app/Services       Logjika: çmimi, porosia, barazimi, fitimi, barkodi
+app/Services       Logjika: çmimi, porosia, barazimi, korrierët, fitimi, barkodi
 config/pages.php   Ekranet dhe rolet që i shohin
 database           Migrations dhe të dhënat demonstruese
 public/js, css     FrontEnd-i: një skedar JavaScript për ekran, app.js i përbashkët

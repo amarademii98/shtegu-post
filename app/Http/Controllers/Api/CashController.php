@@ -12,7 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** Arka: financieri pranon paratë që postierët i kanë arkëtuar. */
+/** Arka: financieri pranon paratë që korrierët i kanë arkëtuar. */
 class CashController extends Controller
 {
     public function index(): JsonResponse

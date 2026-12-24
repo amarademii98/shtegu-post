@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuditController;
 use App\Http\Controllers\Api\CashController;
 use App\Http\Controllers\Api\ClientController;
+use App\Http\Controllers\Api\CourierController;
 use App\Http\Controllers\Api\DeliveryController;
 use App\Http\Controllers\Api\LookupController;
 use App\Http\Controllers\Api\OrderController;
@@ -51,6 +52,7 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     // Postieri
     Route::middleware('role:courier')->group(function () {
+        Route::get('my-earnings', [CourierController::class, 'mine']);
         Route::get('deliveries', [DeliveryController::class, 'index']);
         Route::post('deliveries/{id}/deliver', [DeliveryController::class, 'deliver'])->whereNumber('id');
         Route::post('deliveries/{id}/refuse', [DeliveryController::class, 'refuse'])->whereNumber('id');
@@ -59,6 +61,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     // Refuzimet dhe kthimet
     Route::middleware('role:refusal_manager,manager,admin')->group(function () {
         Route::get('refusals', [RefusalController::class, 'index']);
+        Route::post('refusals/receive', [RefusalController::class, 'receive']);
         Route::put('refusals/{refusal}', [RefusalController::class, 'decide']);
         Route::put('return-requests/{returnRequest}', [ReturnRequestController::class, 'process']);
     });
@@ -87,6 +90,11 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::apiResource('transactions', TransactionController::class)->except('show');
         Route::get('reports/profit', [ReportController::class, 'profit']);
     });
+
+    // Fitimi i korrierëve
+    Route::get('courier-fees', [CourierController::class, 'index'])->middleware('role:financier,manager,admin');
+    Route::put('courier-fees', [CourierController::class, 'updateFees'])->middleware('role:manager,admin');
+    Route::post('courier-payouts', [CourierController::class, 'pay'])->middleware('role:financier,admin');
 
     // Klientët dhe shabllonet e kostove
     Route::get('clients', [ClientController::class, 'index'])

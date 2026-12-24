@@ -6,7 +6,7 @@ const monthName = (value) => MONTHS[Number(value.slice(5)) - 1];
 /** Grafik me dy shtylla për muaj, i vizatuar si SVG pa librari të jashtme. */
 function drawChart(container, months) {
   const width = 900, height = 280, left = 70, bottom = 34, top = 12;
-  const max = Math.max(1, ...months.flatMap((m) => [m.total_income, m.expenses]));
+  const max = Math.max(1, ...months.flatMap((m) => [m.total_income, m.total_expenses]));
   // Hap i rrumbullakët për boshtin: 1, 2 ose 5 herë një fuqi të dhjetës
   const rough = max / 4;
   const power = 10 ** Math.floor(Math.log10(rough));
@@ -27,7 +27,7 @@ function drawChart(container, months) {
   }
   months.forEach((m, i) => {
     const middle = left + slot * (i + 0.5);
-    svg += bar(middle - 23, m.total_income, '#1f5fbf') + bar(middle + 1, m.expenses, '#d9711a');
+    svg += bar(middle - 23, m.total_income, '#54459a') + bar(middle + 1, m.total_expenses, '#e8590c');
     svg += `<text x="${middle}" y="${height - 10}" text-anchor="middle">${monthName(m.month)}</text>
       <rect data-i="${i}" x="${left + slot * i}" y="0" width="${slot}" height="${height}" fill="transparent"/>`;
   });
@@ -42,7 +42,7 @@ function drawChart(container, months) {
     tip.className = 'chart-tip';
     tip.style.left = `${Math.min(85, Math.max(15, ((left + slot * (Number(i) + 0.5)) / width) * 100))}%`;
     tip.style.top = '0';
-    tip.innerHTML = `<strong>${monthName(m.month)}</strong><br>Hyrje ${money(m.total_income)}<br>Dalje ${money(m.expenses)}<br>Fitimi ${money(m.profit)}`;
+    tip.innerHTML = `<strong>${monthName(m.month)}</strong><br>Hyrje ${money(m.total_income)}<br>Dalje ${money(m.total_expenses)}<br>Fitimi ${money(m.profit)}`;
     container.append(tip);
   };
   container.onpointerleave = () => container.querySelector('.chart-tip')?.remove();
@@ -53,15 +53,16 @@ async function load({ from, to }) {
   const s = data.summary;
   $('#summary').innerHTML = [
     ['Nga transporti', s.delivery_income], ['Nga kthimet', s.return_income], ['Hyrje të tjera', s.other_income],
-    ['Dalje', -s.expenses], ['Fitimi', s.profit],
-  ].map(([label, value], i) => `<div><dt>${label}</dt><dd class="num ${i === 4 ? (value < 0 ? 'bad' : 'good') : ''}">${money(value)}</dd></div>`).join('');
+    ['Fitimi i korrierëve', -s.courier_cost], ['Dalje të tjera', -s.expenses], ['Fitimi', s.profit],
+  ].map(([label, value], i) => `<div><dt>${label}</dt><dd class="num ${i === 5 ? (value < 0 ? 'bad' : 'good') : ''}">${money(value)}</dd></div>`).join('');
 
   drawChart($('#chart'), data.monthly);
   table($('#monthly'), [
     { label: 'Muaji', value: (m) => monthName(m.month) },
     { label: 'Transport dhe kthime', right: true, value: (m) => money(m.delivery_income + m.return_income) },
     { label: 'Hyrje të tjera', right: true, value: (m) => money(m.other_income) },
-    { label: 'Dalje', right: true, value: (m) => money(m.expenses) },
+    { label: 'Korrierët', right: true, value: (m) => money(m.courier_cost) },
+    { label: 'Dalje të tjera', right: true, value: (m) => money(m.expenses) },
     { label: 'Fitimi', right: true, value: (m) => `<strong>${money(m.profit)}</strong>` },
   ], data.monthly);
   table($('#clients'), [

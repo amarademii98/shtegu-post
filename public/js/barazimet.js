@@ -22,7 +22,7 @@ async function preview() {
   const data = await api('GET', `settlements/preview${query}`);
   $('#preview').innerHTML = data.delivered_count + data.returned_count
     ? calculation(data)
-    : '<p class="note">Nuk ka porosi gati për barazim. Porosia hyn këtu pasi postieri t\'i dorëzojë paratë në arkë.</p>';
+    : '<p class="note">Nuk ka porosi gati për barazim. Porosia hyn këtu pasi korrieri t\'i dorëzojë paratë në arkë.</p>';
 }
 
 async function load(page = 1) {

@@ -2,6 +2,7 @@
 
 return [
     'required' => 'Plotëso fushën :attribute.',
+    'required_without' => 'Plotëso fushën :attribute.',
     'required_if' => 'Plotëso fushën :attribute.',
     'string' => 'Fusha :attribute duhet të jetë tekst.',
     'integer' => 'Fusha :attribute duhet të jetë numër i plotë.',
@@ -38,11 +39,12 @@ return [
         'phone' => 'telefoni', 'role' => 'roli', 'client_id' => 'klienti', 'recipient_name' => 'emri i marrësit',
         'recipient_phone' => 'telefoni i marrësit', 'recipient_city' => 'qyteti', 'recipient_address' => 'adresa',
         'description' => 'përshkrimi', 'note' => 'shënimi', 'package_size_id' => 'madhësia', 'zone_id' => 'zona',
-        'cod_amount' => 'shuma për arkëtim', 'reason' => 'arsyeja', 'courier_id' => 'postieri', 'order_ids' => 'pakot',
+        'cod_amount' => 'shuma për arkëtim', 'reason' => 'arsyeja', 'courier_id' => 'korrieri', 'order_ids' => 'pakot',
         'decision' => 'vendimi', 'status' => 'gjendja', 'payment_method' => 'mënyra e pagesës', 'staff_note' => 'arsyeja',
         'category' => 'kategoria', 'amount' => 'shuma', 'date' => 'data', 'type' => 'lloji', 'business_name' => 'emri i biznesit',
         'city' => 'qyteti', 'address' => 'adresa', 'price_template_id' => 'shablloni i kostove', 'subject' => 'tema',
         'body' => 'mesazhi', 'order_code' => 'kodi i porosisë', 'code' => 'kodi', 'from' => 'nga data', 'to' => 'deri më',
+        'fees.*.courier_fee' => 'tarifa e korrierit', 'refusal_ids' => 'pakot',
         'items.*.delivery_price' => 'çmimi i transportit', 'items.*.return_price' => 'çmimi i kthimit',
     ],
 ];

@@ -8,43 +8,61 @@ use App\Models\Refusal;
 use App\Services\OrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
-/** Menaxheri i refuzimeve vendos: pakoja ridërgohet ose kthehet te klienti. */
+/** Pakoja e refuzuar kalon tri faza: te korrieri, në depo pa vendim, gati për kthim. */
 class RefusalController extends Controller
 {
+    public function __construct(private OrderService $orders) {}
+
     public function index(Request $request): JsonResponse
     {
-        $data = $request->validate(['decision' => ['nullable', Rule::in(['pending', 'redelivery', 'return'])]]);
+        $data = $request->validate([
+            'stage' => ['required', Rule::in(Refusal::STAGES)],
+            'courier_id' => ['nullable', 'integer'],
+        ]);
 
-        return response()->json(Refusal::with([
-            'order:id,code,client_id,recipient_name,recipient_phone,recipient_city,package_size_id,status,cod_amount,return_cost',
-            'order.client:id,business_name', 'order.packageSize:id,code', 'courier:id,name', 'processor:id,name',
-        ])->when($data['decision'] ?? null, fn ($q, $decision) => $q->where('decision', $decision))
-            ->latest('id')->paginate(15));
+        return response()->json([
+            'counts' => collect(Refusal::STAGES)->mapWithKeys(fn ($stage) => [$stage => Refusal::inStage($stage)->count()]),
+            'page' => Refusal::inStage($data['stage'])
+                ->with([
+                    'order:id,code,client_id,recipient_name,recipient_phone,recipient_city,package_size_id,status,cod_amount,return_cost,return_request_id',
+                    'order.client:id,business_name', 'order.packageSize:id,code', 'courier:id,name',
+                ])
+                ->when($data['courier_id'] ?? null, fn ($q, $id) => $q->where('courier_id', $id))
+                ->oldest('id')->paginate(20),
+        ]);
     }
 
-    public function decide(Request $request, Refusal $refusal, OrderService $orders): JsonResponse
+    /** Menaxheri e merr pakon fizikisht; nga ky moment korrieri nuk e ka më në ngarkim. */
+    public function receive(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'code' => ['required_without:refusal_ids', 'string', 'exists:orders,code'],
+            'refusal_ids' => ['required_without:code', 'array', 'min:1'],
+            'refusal_ids.*' => ['integer', 'distinct', 'exists:refusals,id'],
+        ]);
+
+        $refusals = Refusal::inStage('courier')
+            ->when($data['code'] ?? null, fn ($q, $code) => $q->whereHas('order', fn ($o) => $o->where('code', $code)))
+            ->when($data['refusal_ids'] ?? null, fn ($q, $ids) => $q->whereIn('id', $ids))
+            ->get();
+        abort_if($refusals->isEmpty(), 422, 'Kjo pako nuk pret dorëzim nga korrieri.');
+
+        $this->orders->receiveRefusals($refusals, $request->user());
+
+        return response()->json(['message' => $refusals->count() === 1
+            ? "Pakoja {$refusals->first()->order->code} u pranua në depo."
+            : "{$refusals->count()} pako u pranuan në depo."]);
+    }
+
+    public function decide(Request $request, Refusal $refusal): JsonResponse
     {
         $data = $request->validate([
             'decision' => ['required', Rule::in(['redelivery', 'return'])],
             'decision_note' => ['nullable', 'string', 'max:200'],
         ]);
 
-        DB::transaction(function () use ($refusal, $data, $request, $orders) {
-            $refusal = Refusal::lockForUpdate()->findOrFail($refusal->id);
-            abort_if($refusal->decision !== 'pending', 422, 'Ky refuzim është procesuar më parë.');
-
-            if ($data['decision'] === 'redelivery') {
-                $orders->moveTo($refusal->order, OrderStatus::InWarehouse, $request->user(), 'Do të ridërgohet', ['courier_id' => null]);
-            } else {
-                $orders->moveTo($refusal->order, OrderStatus::ReturnReady, $request->user(), 'Do të kthehet te klienti');
-            }
-
-            $refusal->update([...$data, 'processed_by' => $request->user()->id, 'processed_at' => now()]);
-        });
-
-        return response()->json($refusal->fresh());
+        return response()->json($this->orders->decideRefusal($refusal, $request->user(), $data['decision'], $data['decision_note'] ?? null));
     }
 }

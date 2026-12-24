@@ -89,9 +89,10 @@ export function table(container, columns, rows, empty = 'Nuk ka asgjë për të 
     container.innerHTML = `<p class="empty">${esc(empty)}</p>`;
     return;
   }
+  const cell = (html) => (html === '' ? '' : `<div>${html}</div>`);
   const side = (column) => (column.right ? ' class="right"' : '');
   const head = columns.map((c) => `<th scope="col"${side(c)}>${esc(c.label)}</th>`).join('');
-  const body = rows.map((row) => `<tr>${columns.map((c) => `<td data-label="${esc(c.label)}"${side(c)}>${c.value(row)}</td>`).join('')}</tr>`).join('');
+  const body = rows.map((row) => `<tr>${columns.map((c) => `<td data-label="${esc(c.label)}"${side(c)}>${cell(c.value(row))}</td>`).join('')}</tr>`).join('');
   container.innerHTML = `<div class="table-wrap"><table class="stack"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 

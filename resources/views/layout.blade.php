@@ -17,15 +17,15 @@
 <div class="shell">
     <header class="sidebar no-print">
         <div class="sidebar-top">
-            <a class="brand" href="/paneli">{{ config('app.name') }}</a>
+            <a class="brand" href="{{ $user->role->homePage() }}"><img src="{{ asset('img/logo.png') }}" width="618" height="144" alt="{{ config('app.name') }}, faqja kryesore"></a>
             <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menyja">Menyja</button>
         </div>
         <div class="sidebar-content" id="menyja">
             <nav aria-label="Menyja kryesore">
                 <ul>
-                    @foreach (config('pages') as $page => [$label, $roles])
+                    @foreach (config('pages') as $page => [$label, $roles, $icon])
                         @if (in_array($user->role->value, $roles))
-                            <li><a href="/{{ $page }}" @if ($current === $page) aria-current="page" @endif>{{ $label }}</a></li>
+                            <li><a href="/{{ $page }}" @if ($current === $page) aria-current="page" @endif>@include('partials.icon', ['name' => $icon]){{ $label }}</a></li>
                         @endif
                     @endforeach
                 </ul>
@@ -51,6 +51,13 @@
         <footer class="site-footer no-print">{{ config('app.name') }}, projekt studentor {{ date('Y') }}</footer>
     </div>
 </div>
+@if ($user->role === \App\Enums\Role::Courier)
+    <nav class="tabbar no-print" aria-label="Ekranet e korrierit">
+        @foreach (['dergesat' => 'Dërgesat', 'fitimi-im' => 'Shitja dhe fitimi'] as $page => $label)
+            <a href="/{{ $page }}" @if ($current === $page) aria-current="page" @endif>@include('partials.icon', ['name' => config("pages.{$page}")[2]]){{ $label }}</a>
+        @endforeach
+    </nav>
+@endif
 @stack('scripts')
 </body>
 </html>

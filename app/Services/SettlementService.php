@@ -156,7 +156,7 @@ class SettlementService
             $orders = Order::where('courier_id', $courier->id)->cashWithCourier()->lockForUpdate()->get();
 
             if ($orders->isEmpty()) {
-                throw ValidationException::withMessages(['courier_id' => 'Ky postier nuk ka para për të dorëzuar.']);
+                throw ValidationException::withMessages(['courier_id' => 'Ky korrier nuk ka para për të dorëzuar.']);
             }
 
             $handover = CashHandover::create([

@@ -43,7 +43,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // Dorëzimi i parave të arkëtuara nga postieri te financieri
+        // Dorëzimi i parave të arkëtuara nga korrieri te financieri
         Schema::create('cash_handovers', function (Blueprint $table) {
             $table->id();
             $table->foreignId('courier_id')->constrained('users')->restrictOnDelete();

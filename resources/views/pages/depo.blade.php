@@ -18,7 +18,7 @@
         <header>
             <h2>Pako në depo</h2>
             <form class="actions" id="dispatch-form">
-                <label class="visually-hidden" for="courier">Postieri</label>
+                <label class="visually-hidden" for="courier">Korrieri</label>
                 <select id="courier" name="courier_id" required style="width:auto"></select>
                 <button type="submit">Ngarko të zgjedhurat</button>
             </form>

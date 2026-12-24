@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\Refusal;
 use App\Models\User;
 use App\Services\OrderService;
 use Illuminate\Http\JsonResponse;
@@ -13,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
-/** Puna e depoistit: pranimi i pakos dhe caktimi te postieri. */
+/** Puna e depoistit: pranimi i pakos dhe caktimi te korrieri. */
 class WarehouseController extends Controller
 {
     public function __construct(private OrderService $orders) {}
@@ -40,11 +41,16 @@ class WarehouseController extends Controller
         ]);
         $courier = User::findOrFail($data['courier_id']);
 
+        // Obligimi i korrierit: refuzimet e ditëve të kaluara dorëzohen para ngarkesës së re
+        $overdue = Refusal::inStage('courier')->where('courier_id', $courier->id)->where('created_at', '<', today())->count();
+        abort_if($overdue > 0, 422,
+            "{$courier->name} ka {$overdue} pako të refuzuara pa dorëzuar. Duhet t'ia dorëzojë menaxherit të refuzimeve para se të marrë pako të reja.");
+
         // Ose nisen të gjitha pakot, ose asnjëra
         DB::transaction(function () use ($data, $courier, $request) {
             foreach (Order::findMany($data['order_ids']) as $order) {
                 $this->orders->moveTo($order, OrderStatus::OutForDelivery, $request->user(),
-                    "U ngarkua te postieri {$courier->name}", ['courier_id' => $courier->id]);
+                    "U ngarkua te korrieri {$courier->name}", ['courier_id' => $courier->id]);
             }
         });
 

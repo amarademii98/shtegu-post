@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\PackageSize;
 use App\Models\Refusal;
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -50,6 +51,15 @@ class OrderService
         });
     }
 
+    /** Dorëzimi: ruan edhe sa fiton korrieri për këtë pako, sipas tarifës së sotme. */
+    public function deliver(Order $order, User $courier): Order
+    {
+        return $this->moveTo($order, OrderStatus::Delivered, $courier, 'Iu dorëzua marrësit', [
+            'delivered_at' => now(),
+            'courier_fee' => $order->packageSize->courier_fee,
+        ]);
+    }
+
     public function refuse(Order $order, User $courier, string $reason, ?string $note): Order
     {
         return DB::transaction(function () use ($order, $courier, $reason, $note) {
@@ -57,6 +67,44 @@ class OrderService
             $order->refusals()->create(['courier_id' => $courier->id, 'reason' => $reason, 'note' => $note]);
 
             return $order;
+        });
+    }
+
+    /** Korrieri ia dorëzon pakot e refuzuara menaxherit të refuzimeve. */
+    public function receiveRefusals(Collection $refusals, User $manager): void
+    {
+        DB::transaction(function () use ($refusals, $manager) {
+            foreach ($refusals as $refusal) {
+                $refusal->update(['received_by' => $manager->id, 'received_at' => now()]);
+                $this->addEvent($refusal->order, $manager, "U pranua në depo nga korrieri {$refusal->courier->name}");
+            }
+        });
+    }
+
+    /** Vendimi merret vetëm pasi pakoja është në depo. */
+    public function decideRefusal(Refusal $refusal, User $manager, string $decision, ?string $note = null): Refusal
+    {
+        return DB::transaction(function () use ($refusal, $manager, $decision, $note) {
+            $refusal = Refusal::lockForUpdate()->findOrFail($refusal->id);
+
+            if ($refusal->decision !== 'pending') {
+                throw ValidationException::withMessages(['decision' => 'Ky refuzim është procesuar më parë.']);
+            }
+            if (! $refusal->received_at) {
+                throw ValidationException::withMessages(['decision' => 'Pakoja është ende te korrieri. Pranoje në depo së pari.']);
+            }
+
+            if ($decision === 'redelivery') {
+                $this->moveTo($refusal->order, OrderStatus::InWarehouse, $manager, 'Do të ridërgohet', ['courier_id' => null]);
+            } else {
+                $this->moveTo($refusal->order, OrderStatus::ReturnReady, $manager, 'Do të kthehet te klienti');
+            }
+            $refusal->update([
+                'decision' => $decision, 'decision_note' => $note,
+                'processed_by' => $manager->id, 'processed_at' => now(),
+            ]);
+
+            return $refusal;
         });
     }
 
@@ -86,6 +134,8 @@ class OrderService
             $order->update([
                 'package_size_id' => $size->id,
                 ...$this->pricing->quote($order->client, $size->id, $order->zone_id),
+                // Fitimi i korrierit ndryshon vetëm nëse nuk i është paguar ende
+                ...($order->status === OrderStatus::Delivered && ! $order->courier_payout_id ? ['courier_fee' => $size->courier_fee] : []),
             ]);
             $this->addEvent($order, $user, $note);
 

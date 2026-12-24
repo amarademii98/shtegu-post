@@ -34,7 +34,7 @@
                     <div class="field"><label for="o-size">Madhësia e pakos</label><select id="o-size" name="package_size_id" required></select></div>
                     <div class="field"><label for="o-desc">Çka ka në pako</label><input id="o-desc" name="description" required maxlength="200"></div>
                     <div class="field"><label for="o-cod">Shuma për arkëtim (€)</label><input id="o-cod" name="cod_amount" type="number" min="0" step="0.01" required></div>
-                    <div class="field wide"><label for="o-note">Shënim për postierin (jo i detyrueshëm)</label><input id="o-note" name="note" maxlength="200"></div>
+                    <div class="field wide"><label for="o-note">Shënim për korrierin (jo i detyrueshëm)</label><input id="o-note" name="note" maxlength="200"></div>
                     <p class="note wide" id="quote" aria-live="polite">Zgjidh zonën dhe madhësinë për të parë koston.</p>
                     <div class="actions wide"><button type="submit">Regjistro porosinë</button><button type="button" class="secondary" data-close>Mbyll</button></div>
                 </form>

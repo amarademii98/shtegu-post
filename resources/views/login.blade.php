@@ -10,6 +10,7 @@
 <body>
 <main class="gate" style="padding:0">
     <section class="gate-track" aria-labelledby="gjurmo-titulli">
+        <img src="{{ asset('img/logo.png') }}" width="618" height="144" alt="{{ config('app.name') }}">
         <h1 id="gjurmo-titulli">Ku është pakoja ime?</h1>
         <form class="track-form" action="/gjurmo">
             <label class="visually-hidden" for="kodi">Kodi i dërgesës</label>

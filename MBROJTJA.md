@@ -16,11 +16,15 @@ Shembull: klienti regjistron porosi.
 
 ## 2. Pyetje që mund të bëhen
 
-**Si llogaritet fitimi?** Shuma që paguan marrësi i takon klientit. Fitimi = kosto e transportit + kosto e kthimeve + hyrjet e tjera − daljet (`ReportService@profit`).
+**Si llogaritet fitimi?** Shuma që paguan marrësi i takon klientit. Fitimi = kosto e transportit + kosto e kthimeve + hyrjet e tjera − fitimi i korrierëve − daljet (`ReportService@profit`).
 
-**Si llogaritet barazimi?** Para të arkëtuara − transporti − kthimet (`SettlementService@calculate`). Porosia hyn vetëm kur postieri i ka dorëzuar paratë në arkë.
+**Si llogaritet barazimi?** Para të arkëtuara − transporti − kthimet (`SettlementService@calculate`). Porosia hyn vetëm kur korrieri i ka dorëzuar paratë në arkë.
 
 **Pse çmimi ruhet te porosia dhe jo vetëm te shablloni?** Që ndryshimi i shabllonit të mos i ndryshojë porositë e vjetra.
+
+**Sa fiton korrieri?** Një tarifë për çdo pako të dorëzuar, sipas madhësisë: S 0,60 €, M 0,80 €, L 1,00 €, XL 1,50 €. Menaxheri i ndryshon te "Fitimi i korrierëve". Tarifa kopjohet te porosia në momentin e dorëzimit, prandaj ndryshimi nuk e prek fitimin e mëparshëm (`OrderService@deliver`).
+
+**Si detyrohet korrieri t'i dorëzojë refuzimet?** Pakoja mbetet në ngarkimin e tij derisa menaxheri i refuzimeve ta pranojë (`refusals.received_at`). Nëse ka refuzime nga ditët e kaluara, depoja nuk mund t'i ngarkojë pako të reja (`WarehouseController@dispatchToCourier`).
 
 **Si pengohet barazimi i dyfishtë?** `settlement_id` duhet të jetë bosh dhe rreshtat bllokohen me `lockForUpdate` brenda transaksionit.
 
@@ -63,9 +67,10 @@ Hap DevTools (F12), skeda Network, regjistro një porosi dhe trego kërkesën `P
 
 1. **Klient:** regjistro porosi dhe trego koston që shfaqet para ruajtjes.
 2. **Depoist:** prano kodin dhe ngarkoje te Liridon Morina.
-3. **Postier:** dorëzo një pako, refuzo një tjetër.
-4. **Menaxher i refuzimeve:** ndrysho madhësinë, pastaj vendos kthimin.
+3. **Korrier:** dorëzo një pako, refuzo një tjetër.
+   Trego "Shitja dhe fitimi im".
+4. **Menaxher i refuzimeve:** prano pakon nga korrieri, ndrysho madhësinë, pastaj vendos kthimin.
 5. **Financier:** prano paratë në arkë, paguaj një barazim.
-6. **Admin:** trego Fitimin dhe Historikun.
+6. **Admin:** ndrysho tarifën e korrierit, pastaj trego Fitimin dhe Historikun.
 
 Hap dy shfletues të ndryshëm (ose një dritare private) që të jesh i kyçur me dy role njëkohësisht.

@@ -12,16 +12,17 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Zone;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class LookupController extends Controller
 {
     /** Listat që mbushin menytë zgjedhëse të formularëve. */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         return response()->json([
             'sizes' => PackageSize::orderBy('max_weight')->get(['id', 'code', 'name', 'max_weight']),
             'zones' => Zone::orderBy('id')->get(['id', 'name']),
-            'statuses' => collect(OrderStatus::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()]),
+            'statuses' => collect($request->user()->role === Role::RefusalManager ? Order::REFUSAL_STATUSES : OrderStatus::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()]),
             'reasons' => Refusal::REASONS,
             'categories' => Transaction::CATEGORIES,
         ]);

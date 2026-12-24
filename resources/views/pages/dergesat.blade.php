@@ -1,6 +1,11 @@
 @extends('layout')
 @section('content')
     <dl class="figures" id="summary"></dl>
+    <section class="panel alert" id="refusals" hidden>
+        <header><h2>Dorëzoja menaxherit të refuzimeve</h2></header>
+        <p class="panel-body">Dorëzoji sot. Nesër nuk merr dot pako të reja pa i dorëzuar këto.</p>
+        <div id="refusal-rows"></div>
+    </section>
     <div class="stops" id="stops" aria-live="polite"></div>
     <dialog id="refuse-dialog" aria-labelledby="refuse-title">
         <header><h2 id="refuse-title">Shëno refuzimin</h2></header>

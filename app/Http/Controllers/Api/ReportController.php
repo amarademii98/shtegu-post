@@ -44,7 +44,7 @@ class ReportController extends Controller
         $counts = Order::visibleTo($user)->groupBy('status')->selectRaw('status, COUNT(*) AS total')->toBase()->pluck('total', 'status');
 
         $data = [
-            'statuses' => collect(OrderStatus::cases())->map(fn ($s) => [
+            'statuses' => collect($user->role === Role::RefusalManager ? Order::REFUSAL_STATUSES : OrderStatus::cases())->map(fn ($s) => [
                 'status' => $s->value, 'label' => $s->label(), 'total' => (int) ($counts[$s->value] ?? 0),
             ]),
         ];
@@ -62,7 +62,8 @@ class ReportController extends Controller
             $data['pending'] = [
                 'settlements' => Settlement::where('status', 'pending')->count(),
                 'returns' => ReturnRequest::where('status', 'pending')->count(),
-                'refusals' => Refusal::where('decision', 'pending')->count(),
+                'refusals_courier' => Refusal::inStage('courier')->count(),
+                'refusals_depot' => Refusal::inStage('depot')->count(),
                 'tickets' => Ticket::where('status', 'open')->count(),
             ];
         }

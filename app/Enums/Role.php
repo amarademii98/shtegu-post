@@ -14,6 +14,17 @@ enum Role: string
     case Support = 'support';
     case Client = 'client';
 
+    /** Ekrani që hapet pas kyçjes: puna kryesore e rolit. */
+    public function homePage(): string
+    {
+        return match ($this) {
+            self::Courier => '/dergesat',
+            self::Warehouse => '/depo',
+            self::RefusalManager => '/refuzimet',
+            default => '/paneli',
+        };
+    }
+
     public function label(): string
     {
         return match ($this) {
@@ -22,7 +33,7 @@ enum Role: string
             self::RefusalManager => 'Menaxher i refuzimeve',
             self::Financier => 'Financier',
             self::Warehouse => 'Depoist',
-            self::Courier => 'Postier',
+            self::Courier => 'Korrier',
             self::Support => 'Support',
             self::Client => 'Klient',
         };

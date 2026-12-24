@@ -33,7 +33,7 @@ class AuthController extends Controller
         RateLimiter::clear($key);
         $request->session()->regenerate(); // mbrojtje nga session fixation
 
-        return redirect()->intended('/paneli');
+        return redirect()->intended($request->user()->role->homePage());
     }
 
     public function logout(Request $request): RedirectResponse

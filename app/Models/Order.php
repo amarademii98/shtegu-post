@@ -19,7 +19,7 @@ class Order extends Model
         'settlement_id', 'return_request_id', 'cash_handover_id',
         'recipient_name', 'recipient_phone', 'recipient_city', 'recipient_address',
         'description', 'note', 'cod_amount', 'delivery_cost', 'return_cost',
-        'status', 'delivered_at', 'returned_at',
+        'status', 'delivered_at', 'returned_at', 'courier_fee', 'courier_payout_id',
     ];
 
     protected $appends = ['status_label'];
@@ -31,6 +31,7 @@ class Order extends Model
             'cod_amount' => 'decimal:2',
             'delivery_cost' => 'decimal:2',
             'return_cost' => 'decimal:2',
+            'courier_fee' => 'decimal:2',
             'delivered_at' => 'datetime',
             'returned_at' => 'datetime',
         ];
@@ -81,12 +82,16 @@ class Order extends Model
         return $this->hasMany(Refusal::class)->orderBy('id');
     }
 
-    /** Klienti sheh vetëm porositë e veta, postieri vetëm ato që i janë caktuar. */
+    /** Gjendjet që i sheh menaxheri i refuzimeve: të refuzuarat dhe ato në depo për kthim. */
+    public const REFUSAL_STATUSES = [OrderStatus::Refused, OrderStatus::ReturnReady];
+
+    /** Çdo rol sheh vetëm porositë që i duhen për punën e vet. */
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
         return match ($user->role) {
             Role::Client => $query->where('client_id', $user->client?->id),
             Role::Courier => $query->where('courier_id', $user->id),
+            Role::RefusalManager => $query->whereIn('status', self::REFUSAL_STATUSES),
             default => $query,
         };
     }
@@ -103,7 +108,13 @@ class Order extends Model
         });
     }
 
-    /** Paratë e arkëtuara që postieri nuk i ka dorëzuar ende në arkë. */
+    /** Pakot e dorëzuara për të cilat korrieri nuk është paguar ende. */
+    public function scopeCourierUnpaid(Builder $query): Builder
+    {
+        return $query->where('status', OrderStatus::Delivered)->whereNotNull('courier_fee')->whereNull('courier_payout_id');
+    }
+
+    /** Paratë e arkëtuara që korrieri nuk i ka dorëzuar ende në arkë. */
     public function scopeCashWithCourier(Builder $query): Builder
     {
         return $query->where('status', OrderStatus::Delivered)->whereNull('cash_handover_id');

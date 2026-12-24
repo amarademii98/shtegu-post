@@ -112,6 +112,7 @@ class OrderController extends Controller
             'reason' => ['required', 'string', 'max:150'],
         ]);
 
+        $order = Order::visibleTo($request->user())->findOrFail($order->id);
         $size = PackageSize::findOrFail($data['package_size_id']);
 
         return response()->json($this->orders->changeSize($order, $size, $request->user(), $data['reason']));

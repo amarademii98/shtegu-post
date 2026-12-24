@@ -15,7 +15,7 @@ table($('#money'), [{ label: 'Përshkrimi', value: (r) => r[0] }, { label: 'Vler
   ['Arkëtohet nga marrësi', money(order.cod_amount)],
   ['Kosto e transportit', money(order.delivery_cost)],
   ['Kosto nëse kthehet', money(order.return_cost)],
-  ['Postieri', order.courier ? esc(order.courier.name) : 'Pa caktuar'],
+  ['Korrieri', order.courier ? esc(order.courier.name) : 'Pa caktuar'],
   ['Barazimi financiar', settled],
   ...(order.note ? [['Shënimi', esc(order.note)]] : []),
 ]);

@@ -4,7 +4,7 @@ async function load() {
   const data = await api('GET', 'cash');
   $('#total').textContent = money(data.total_with_couriers);
   table($('#couriers'), [
-    { label: 'Postieri', value: (c) => esc(c.name) },
+    { label: 'Korrieri', value: (c) => esc(c.name) },
     { label: 'Telefoni', value: (c) => esc(c.phone) },
     { label: 'Porosi', right: true, value: (c) => c.orders_count },
     { label: 'Shuma', right: true, value: (c) => money(c.amount) },
@@ -12,7 +12,7 @@ async function load() {
   ], data.couriers);
   table($('#handovers'), [
     { label: 'Data', value: (h) => date(h.created_at, true) },
-    { label: 'Postieri', value: (h) => esc(h.courier.name) },
+    { label: 'Korrieri', value: (h) => esc(h.courier.name) },
     { label: 'Pranoi', value: (h) => esc(h.receiver.name) },
     { label: 'Porosi', right: true, value: (h) => h.orders_count },
     { label: 'Shuma', right: true, value: (h) => money(h.amount) },
